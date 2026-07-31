@@ -1315,6 +1315,8 @@ export async function Function_getNotificationPaymentEfi(Parameter_env: Env, Par
 
 		const Const_getNotificationJson = await Const_getNotificationFetch.json() as { code: number; data: Array<{ id: number; type: string; custom_id: string; status: { current: string }; created_at: string }> }
 
+		console.log('Const_getNotificationJson', Const_getNotificationJson)
+
 		if (!Const_getNotificationFetch.ok) {
 			console.log(`[ERROR] [Get notification fetch retornou status !ok] [Function_getNotificationPaymentEfi] [Status]: ${Const_getNotificationFetch.status} Response json:`, Const_getNotificationJson)
 			return { typ: 'logical', msg: 'Error fetching Efi payment notification, response status not ok', inf: { status: Const_getNotificationFetch.status, responseJson: Const_getNotificationJson }, loc: Function_getFuncionName(), err: true }
