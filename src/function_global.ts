@@ -1336,6 +1336,9 @@ export async function Function_getNotificationPaymentEfi(Parameter_env: Env, Par
 				Let_currentStatus = Const_statusSingle?.status?.current || ''
 				break
 			}
+
+			Let_customId = Const_statusSingle?.custom_id || ''
+			Let_currentStatus = Const_statusSingle?.status?.current || ''
 		}
 
 		if (!Let_customId || !Let_currentStatus) {
