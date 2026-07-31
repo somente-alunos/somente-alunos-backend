@@ -31,8 +31,6 @@ export class Class_PostEfiBankWebhook {
 			let Let_body: string | Type_PostEfiBankWebhookBody = await Parameter_request.text()
 			let Const_orderedUuidWithDashe: string;
 
-			console.log('Let_body 1', Let_body)
-
 			// tenta fazer parse JSON se nao consegui entao é cartao de credito notification=2055ce94-383c-4f74-b77d-65610adc3e0c
 			try {
 				Let_body = JSON.parse(Let_body) as Type_PostEfiBankWebhookBody
@@ -40,8 +38,6 @@ export class Class_PostEfiBankWebhook {
 			catch (Parameter_error) {
 				console.log(`[INF] [Efi Bank Webhook] [Class_PostEfiBankWebhook] Webhook payload is not valid JSON, treating as credit card notification. Payload: ${Let_body}`)
 			}
-
-			console.log('Let_body 2', Let_body)
 
 			if (typeof Let_body === 'object' && Let_body.pix && Array.isArray(Let_body.pix) && Let_body.pix.length > 0) {
 				// PIX
