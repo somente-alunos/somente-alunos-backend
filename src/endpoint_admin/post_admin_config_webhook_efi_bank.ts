@@ -1,4 +1,4 @@
-import { Function_configWebhookEfi, Function_generateAcessTokenEfi, Function_generateCreatePaymentPixEfi, Function_getAdminAuthenticated, Function_getFuncionName, Function_getResponseError, Function_getWebhooksEfi, Function_isError } from "../function_global"
+import { Function_configWebhookEfi, Function_generateCreatePaymentPixEfi, Function_getAdminAuthenticated, Function_getFuncionName, Function_getResponseError, Function_getWebhooksEfi, Function_isError } from "../function_global"
 
 
 type Type_PostAdminConfigWebhookEfiBankResponse = {
@@ -22,22 +22,15 @@ export class Class_PostAdminConfigWebhookEfiBank {
 			}
 			// /\ Autentica admin pelo JWT
 
-			// \/ Gera token efi
-			const Const_generateAcessTokenEfi = await Function_generateAcessTokenEfi(Parameter_env)
-			if (Function_isError(Const_generateAcessTokenEfi)) {
-				return Function_getResponseError(Const_generateAcessTokenEfi, 452, 'Error generating Efi access token for webhook configuration')
-			}
-			// /\ Gera token efi
-
 			// \/ Configura webhook na Efi
-			const Const_configWebhookEfi = await Function_configWebhookEfi(Parameter_env, Const_generateAcessTokenEfi)
+			const Const_configWebhookEfi = await Function_configWebhookEfi(Parameter_env)
 			if (Function_isError(Const_configWebhookEfi)) {
 				return Function_getResponseError(Const_configWebhookEfi, 453, 'Error configuring Efi webhook')
 			}
 			// /\ Configura webhook na Efi
 
 			// \/ Testa gerando cobraça de PIX
-			const Const_generateCreatePaymentPixEfi = await Function_generateCreatePaymentPixEfi(Parameter_env, Const_generateAcessTokenEfi, '1.00', crypto.randomUUID().replaceAll('-', ''), 'Teste de configuração de webhook - Somente Alunos')
+			const Const_generateCreatePaymentPixEfi = await Function_generateCreatePaymentPixEfi(Parameter_env, '1.00', crypto.randomUUID().replaceAll('-', ''), 'Teste de configuração de webhook - Somente Alunos')
 			if (Function_isError(Const_generateCreatePaymentPixEfi)) {
 				return Function_getResponseError(Const_generateCreatePaymentPixEfi, 454, 'Error generating Efi PIX charge to test webhook configuration')
 			}
@@ -49,7 +42,7 @@ export class Class_PostAdminConfigWebhookEfiBank {
 			// /\ Testa gerando cobraça de PIX
 
 			// \/ Obtem lista de webhooks configurados
-			const Const_getWebhooksEfi = await Function_getWebhooksEfi(Parameter_env, Const_generateAcessTokenEfi)
+			const Const_getWebhooksEfi = await Function_getWebhooksEfi(Parameter_env)
 			if (Function_isError(Const_getWebhooksEfi)) {
 				return Function_getResponseError(Const_getWebhooksEfi, 456, 'Error fetching configured webhooks from Efi')
 			}

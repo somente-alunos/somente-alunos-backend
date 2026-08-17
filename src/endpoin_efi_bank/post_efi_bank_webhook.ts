@@ -1,4 +1,4 @@
-import { Function_getD1, Function_getFuncionName, Function_getResponseError, Function_getTrimmedStringOrUndefined, Function_isError, Function_patchD1, Function_postD1, Function_generateAcessTokenEfi, Function_getNotificationPaymentEfi, Function_generateAcessTokenEfiLinkPayment } from "../function_global"
+import { Function_getD1, Function_getFuncionName, Function_getResponseError, Function_getTrimmedStringOrUndefined, Function_isError, Function_patchD1, Function_postD1, Function_getNotificationPaymentEfi, Function_generateAcessTokenEfiLinkPayment } from "../function_global"
 
 
 type Type_PostEfiBankWebhookBody = {

@@ -1,4 +1,4 @@
-import { Function_generateAcessTokenEfi, Function_getAdminAuthenticated, Function_getResponseError, Function_getWebhooksEfi, Function_isError } from "../function_global"
+import { Function_getAdminAuthenticated, Function_getResponseError, Function_getWebhooksEfi, Function_isError } from "../function_global"
 
 
 type Type_GetAdminConfigWebhookEfiBankResponse = {
@@ -18,15 +18,8 @@ export class Class_GetAdminConfigWebhookEfiBank {
 			}
 			// /\ Autentica admin pelo JWT
 
-			// \/ Gera token efi
-			const Const_generateAcessTokenEfi = await Function_generateAcessTokenEfi(Parameter_env)
-			if (Function_isError(Const_generateAcessTokenEfi)) {
-				return Function_getResponseError(Const_generateAcessTokenEfi, 452, 'Error generating Efi access token for webhook listing')
-			}
-			// /\ Gera token efi
-
 			// \/ Obtem lista de webhooks configurados
-			const Const_getWebhooksEfi = await Function_getWebhooksEfi(Parameter_env, Const_generateAcessTokenEfi)
+			const Const_getWebhooksEfi = await Function_getWebhooksEfi(Parameter_env)
 			if (Function_isError(Const_getWebhooksEfi)) {
 				return Function_getResponseError(Const_getWebhooksEfi, 453, 'Error fetching configured webhooks from Efi')
 			}

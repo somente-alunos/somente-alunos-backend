@@ -1,4 +1,4 @@
-import { Function_getD1, Function_getFuncionName, Function_getResponseError, Function_getStudentAuthenticated, Function_isError, Function_postD1, Function_generateAcessTokenEfi, Function_generateCreatePaymentPixEfi, Function_generatePaymentLinkEfi, Function_generateAcessTokenEfiLinkPayment } from "../function_global"
+import { Function_getD1, Function_getFuncionName, Function_getResponseError, Function_getStudentAuthenticated, Function_isError, Function_postD1, Function_generateCreatePaymentPixEfi, Function_generatePaymentLinkEfi, Function_generateAcessTokenEfiLinkPayment } from "../function_global"
 
 
 type Type_PostStudentGerarCobrancaBody = {
@@ -126,15 +126,10 @@ export class Class_PostStudentGerarCobranca {
 
 			if (Const_methodBody === 'pix') {
 				// \/ Cria cobranca PIX
-				const Const_generateAcessTokenEfi = await Function_generateAcessTokenEfi(Parameter_env)
-				if (Function_isError(Const_generateAcessTokenEfi)) {
-					return Function_getResponseError(Const_generateAcessTokenEfi, 465, 'Error generating Efi access token for PIX charge')
-				}
-
 				const Const_price = Let_totalAmount.toFixed(2)
 				const Const_orderedUuidWithoutDashe = Let_orderedUuid.replaceAll('-', '')
 				const Const_name = `Conteúdo de estudo - Somente Alunos`
-				const Const_generateCreatePaymentPixEfi = await Function_generateCreatePaymentPixEfi(Parameter_env, Const_generateAcessTokenEfi, Const_price, Const_orderedUuidWithoutDashe, Const_name)
+				const Const_generateCreatePaymentPixEfi = await Function_generateCreatePaymentPixEfi(Parameter_env, Const_price, Const_orderedUuidWithoutDashe, Const_name)
 				if (Function_isError(Const_generateCreatePaymentPixEfi)) {
 					return Function_getResponseError(Const_generateCreatePaymentPixEfi, 466, 'Error generating Efi PIX charge')
 				}

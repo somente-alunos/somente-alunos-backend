@@ -1059,37 +1059,43 @@ export async function Function_getContentByCollegeCourseClass(
 	}
 }
 
-export async function Function_generateAcessTokenEfi(Parameter_env: Env): Type_errorOr<Promise<string>> {
+// CONTINGENCIA: as chamadas da API Pix (mTLS) nao podem sair do Worker.
+// O binding mTLS do Cloudflare Workers nao apresenta certificado para destinos que estao atras
+// da Cloudflare, e a Efi esta (limitacao documentada da Cloudflare). Por isso as chamadas Pix
+// passam por um proxy proprio (VPS, fora do Workers) que guarda o certificado.
+// O access_token da Efi vive dentro desse proxy e nunca trafega ate aqui.
+// Para voltar ao binding quando a limitacao cair, ver o historico deste arquivo no git.
+async function Function_fetchEfiProxy<ParameterType_response>(Parameter_env: Env, Parameter_method: string, Parameter_path: string, Parameter_body?: unknown): Type_errorOr<Promise<ParameterType_response>> {
 	try {
-		// Credenciais (Recomendado usar Secrets: env.CLIENT_ID)
-		const Const_clientId = Parameter_env.EnvSecret_keyClientIdEfiBankRC;
-		const Const_clientSecret = Parameter_env.EnvSecret_keyClientSecretEfiBankRC;
+		const Const_urlBase = Parameter_env.Env_efiProxyUrlBase
+		const Const_token = Parameter_env.EnvSecret_tokenEfiProxy
 
-		// IMPORTANTE: Chamamos .fetch() do BINDING (MtlsCertificates_efiBankRC), não o global
-		const Const_postTokenFetch = await Parameter_env.MtlsCertificates_efiBankRC?.fetch(`https://pix.api.efipay.com.br/oauth/token`, {
-			method: "POST",
-			headers: {
-				"Authorization": `Basic ${btoa(`${Const_clientId}:${Const_clientSecret}`)}`,
-				"Content-Type": "application/json"
-			},
-			body: JSON.stringify({ grant_type: "client_credentials" })
-		})
-
-		if (!Const_postTokenFetch?.ok) {
-			const Const_postTokenText = await Const_postTokenFetch?.text()
-			console.log(`[ERROR] [Token fetch retornou status !ok] [Function_generateAcessTokenEfi] [Status]: ${Const_postTokenFetch?.status} Response text:`, Const_postTokenText)
-			return { typ: 'logical', msg: 'Error fetching Efi access token', inf: { status: Const_postTokenFetch?.status, responseText: Const_postTokenText }, loc: Function_getFuncionName(), err: true }
+		if (!Const_urlBase || !Const_token) {
+			return { typ: 'logical', msg: 'Efi proxy not configured', inf: { hasUrlBase: !!Const_urlBase, hasToken: !!Const_token }, loc: Function_getFuncionName(), err: true }
 		}
 
-		const Const_postTokenJson = await Const_postTokenFetch.json() as { access_token: string }
-		const Const_accessTokenJson = Const_postTokenJson.access_token
+		const Const_proxyFetch = await fetch(`${Const_urlBase}${Parameter_path}`, {
+			method: Parameter_method,
+			headers: {
+				"Authorization": `Bearer ${Const_token}`,
+				"Content-Type": "application/json"
+			},
+			body: Parameter_body === undefined ? undefined : JSON.stringify(Parameter_body)
+		})
 
-		return Const_accessTokenJson
+		const Const_proxyText = await Const_proxyFetch.text()
+
+		if (!Const_proxyFetch.ok) {
+			console.log(`[ERROR] [Efi proxy retornou status !ok] [Function_fetchEfiProxy] [Path]: ${Parameter_path} [Status]: ${Const_proxyFetch.status} Response text:`, Const_proxyText.slice(0, 300))
+			return { typ: 'logical', msg: 'Error calling Efi proxy', inf: { path: Parameter_path, status: Const_proxyFetch.status, responseText: Const_proxyText.slice(0, 300) }, loc: Function_getFuncionName(), err: true }
+		}
+
+		return JSON.parse(Const_proxyText) as ParameterType_response
 	}
 
 	catch (Parameter_error) {
-		console.log("[CATCH] [Erro catch] [Function_generateAcessTokenEfi] Error generating Efi access token:", Parameter_error)
-		return { typ: 'catch', msg: 'Error generating Efi access token', inf: Parameter_error, loc: Function_getFuncionName(), err: true }
+		console.log("[CATCH] [Erro catch] [Function_fetchEfiProxy] Error calling Efi proxy:", Parameter_error)
+		return { typ: 'catch', msg: 'Error calling Efi proxy', inf: Parameter_error, loc: Function_getFuncionName(), err: true }
 	}
 }
 
@@ -1127,66 +1133,27 @@ export async function Function_generateAcessTokenEfiLinkPayment(Parameter_env: E
 	}
 }
 
-export async function Function_generateCreatePaymentPixEfi(Parameter_env: Env, Parameter_accessToken: string, Parameter_price: string, Parameter_txid: string, Parameter_name: string): Type_errorOr<Promise<{ pixCopiaECola: string }>> {
+export async function Function_generateCreatePaymentPixEfi(Parameter_env: Env, Parameter_price: string, Parameter_txid: string, Parameter_name: string): Type_errorOr<Promise<{ pixCopiaECola: string }>> {
 	try {
 		// 1. Defina um txid (String alfanumérica de 26 a 35 caracteres)
 		// Exemplo: "IDpedido12345678901234567890" (deve ser único)
 
-		// 4. Execução da requisição usando o mTLS (env.MtlsCertificates_efiBankRC)
-		const Const_putCobFetch = await Parameter_env.MtlsCertificates_efiBankRC?.fetch(`https://pix.api.efipay.com.br/v2/cob/${Parameter_txid}`, {
-			method: "PUT", // Para /v2/cob/:txid o método é PUT
-			headers: {
-				"Authorization": `Bearer ${Parameter_accessToken}`, // Use o token do passo anterior
-				"Content-Type": "application/json"
-			},
-			body: JSON.stringify({
-				calendario: {
-					expiracao: 48 * 60 * 60 // tempo em segundos (48 horas)
-				},
-				/* devedor: {
-					cpf: "12345678909",
-					nome: "Nome do Cliente"
-				}, */
-				valor: {
-					original: Parameter_price // Valor deve ser string com ponto decimal
-				},
-				chave: Parameter_env.EnvSecret_keyPixRC, // Chave cadastrada na Efí
-				solicitacaoPagador: Parameter_name
-			})
+		// 2. O proxy monta o PUT /v2/cob/:txid na Efí com o certificado mTLS e ja trata o txid_duplicado
+		const Const_postCobProxy = await Function_fetchEfiProxy<{ pixCopiaECola: string }>(Parameter_env, 'POST', '/pix/cob', {
+			txid: Parameter_txid,
+			valor: Parameter_price, // Valor deve ser string com ponto decimal
+			solicitacaoPagador: Parameter_name
 		})
-
-		const Const_putCobJson = await Const_putCobFetch?.json() as { pixCopiaECola: string, location: string, nome?: string }
-
-		console.log(`[INF] [Resultado put cob fetch] [Function_generateCreatePaymentPix] Const_v2CobJson:`, Const_putCobJson)
-
-		if (!Const_putCobFetch?.ok) {
-			if (Const_putCobJson.nome === 'txid_duplicado') {
-				// nova request
-				const Const_getCobFetch = await Parameter_env.MtlsCertificates_efiBankRC?.fetch(`https://pix.api.efipay.com.br/v2/cob/${Parameter_txid}`, {
-					method: "GET", // Para /v2/cob/:txid o método é GET
-					headers: {
-						"Authorization": `Bearer ${Parameter_accessToken}`, // Use o token do passo anterior
-						"Content-Type": "application/json"
-					}
-				})
-
-				const Const_getCobJson = await Const_getCobFetch?.json() as { pixCopiaECola: string, location: string };
-
-				if (!Const_getCobFetch?.ok) {
-					console.log(`[ERROR] [get cob fetch retornou status !ok] [Function_generateCreatePaymentPix] [Status]: ${Const_getCobFetch?.status} Const_getCobJson:`, Const_getCobJson)
-					return { typ: 'logical', msg: 'Error fetching existing Efi PIX charge after duplicate txid error', inf: { status: Const_getCobFetch?.status, responseJson: Const_getCobJson }, loc: Function_getFuncionName(), err: true }
-				}
-
-				return { pixCopiaECola: Const_getCobJson.pixCopiaECola }
-			}
+		if (Function_isError(Const_postCobProxy)) {
+			return Const_postCobProxy
 		}
 
-		if (!Const_putCobJson?.pixCopiaECola) {
-			console.log(`[ERROR] [put cob fetch não retornou pixCopiaECola] [Function_generateCreatePaymentPix] [Status]: ${Const_putCobFetch?.status} Const_putCobJson:`, Const_putCobJson)
-			return { typ: 'logical', msg: 'Error creating Efi PIX charge, pixCopiaECola not returned', inf: { status: Const_putCobFetch?.status, responseJson: Const_putCobJson }, loc: Function_getFuncionName(), err: true }
+		if (!Const_postCobProxy?.pixCopiaECola) {
+			console.log(`[ERROR] [proxy não retornou pixCopiaECola] [Function_generateCreatePaymentPix] Const_postCobProxy:`, Const_postCobProxy)
+			return { typ: 'logical', msg: 'Error creating Efi PIX charge, pixCopiaECola not returned', inf: { responseJson: Const_postCobProxy }, loc: Function_getFuncionName(), err: true }
 		}
 
-		return { pixCopiaECola: Const_putCobJson.pixCopiaECola }
+		return { pixCopiaECola: Const_postCobProxy.pixCopiaECola }
 	}
 
 	catch (Parameter_error) {
@@ -1195,7 +1162,7 @@ export async function Function_generateCreatePaymentPixEfi(Parameter_env: Env, P
 	}
 }
 
-export async function Function_configWebhookEfi(Parameter_env: Env, Parameter_accessToken: string): Type_errorOr<Promise<boolean>> {
+export async function Function_configWebhookEfi(Parameter_env: Env): Type_errorOr<Promise<boolean>> {
 	try {
         // 1. Crie uma chave secreta para sua segurança (já que o mTLS estará desligado)
         // Você pode salvar isso no seu wrangler.toml como uma Secret
@@ -1205,22 +1172,11 @@ export async function Function_configWebhookEfi(Parameter_env: Env, Parameter_ac
 
 		const Const_finalUrlWebhook = `${Parameter_env.Env_webhookUrlBase}?hmac=${Parameter_env.EnvSecret_tokenWebhookEfiBank}&ignorar=`
 
-		const Const_putWebhookFetch = await Parameter_env.MtlsCertificates_efiBankRC?.fetch(`https://pix.api.efipay.com.br/v2/webhook/${Parameter_env.EnvSecret_keyPixRC}`, {
-			method: "PUT",
-			headers: {
-				"Authorization": `Bearer ${Parameter_accessToken}`,
-				"Content-Type": "application/json",
-				"x-skip-mtls-checking": "true"
-			},
-			body: JSON.stringify({
-				webhookUrl: Const_finalUrlWebhook
-			})
+		const Const_putWebhookProxy = await Function_fetchEfiProxy<{ ok: boolean }>(Parameter_env, 'PUT', '/pix/webhook', {
+			webhookUrl: Const_finalUrlWebhook
 		})
-
-		if (!Const_putWebhookFetch?.ok) {
-			const Const_putWebhookText = await Const_putWebhookFetch?.text()
-			console.log(`[ERROR] [Webhook config fetch retornou status !ok] [Function_configWebhookEfi] [Status]: ${Const_putWebhookFetch?.status} Response text:`, Const_putWebhookText)
-			return { typ: 'logical', msg: 'Error configuring Efi webhook, response status not ok', inf: { status: Const_putWebhookFetch?.status, responseText: Const_putWebhookText }, loc: Function_getFuncionName(), err: true }
+		if (Function_isError(Const_putWebhookProxy)) {
+			return Const_putWebhookProxy
 		}
 
 		return true
@@ -1232,26 +1188,14 @@ export async function Function_configWebhookEfi(Parameter_env: Env, Parameter_ac
 	}
 }
 
-export async function Function_getWebhooksEfi(Parameter_env: Env, Parameter_accessToken: string): Type_errorOr<Promise<{ webhookUrl: string; chave: string; criacao: string }>> {
+export async function Function_getWebhooksEfi(Parameter_env: Env): Type_errorOr<Promise<{ webhookUrl: string; chave: string; criacao: string }>> {
 	try {
-		const Const_getWebhookFetch = await Parameter_env.MtlsCertificates_efiBankRC?.fetch(`https://pix.api.efipay.com.br/v2/webhook/${Parameter_env.EnvSecret_keyPixRC}`, {
-			method: "GET",
-			headers: {
-				"Authorization": `Bearer ${Parameter_accessToken}`,
-				"Content-Type": "application/json",
-				"x-skip-mtls-checking": "true"
-			}
-		})
-
-		if (!Const_getWebhookFetch?.ok) {
-			const Const_getWebhookText = await Const_getWebhookFetch?.text()
-			console.log(`[ERROR] [Get webhooks fetch retornou status !ok] [Function_getWebhooksEfi] [Status]: ${Const_getWebhookFetch?.status} Response text:`, Const_getWebhookText)
-			return { typ: 'logical', msg: 'Error fetching Efi webhooks, response status not ok', inf: { status: Const_getWebhookFetch?.status, responseText: Const_getWebhookText }, loc: Function_getFuncionName(), err: true }
+		const Const_getWebhookProxy = await Function_fetchEfiProxy<{ webhookUrl: string; chave: string; criacao: string }>(Parameter_env, 'GET', '/pix/webhook')
+		if (Function_isError(Const_getWebhookProxy)) {
+			return Const_getWebhookProxy
 		}
 
-		const Const_responseBody = await Const_getWebhookFetch.json() as { webhookUrl: string; chave: string; criacao: string }
-
-		return Const_responseBody
+		return Const_getWebhookProxy
 	}
 
 	catch (Parameter_error) {
