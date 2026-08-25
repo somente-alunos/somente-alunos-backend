@@ -17,6 +17,8 @@ CREATE TABLE student
 
 	cart_student											text default '[]', -- Array de object (object de conteúdo) do carrinho do aluno
 
+	credit_student											integer default 0 not null, -- Créditos do aluno para desbloquear conteúdo pago (1 crédito = 1 conteúdo, independente do preço)
+
 	is_suggested_information_student						boolean default true -- Vira false após o aluno realmente selecionar a faculdade e curso dele
 );
 

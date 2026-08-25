@@ -161,17 +161,10 @@ export class Class_PostAdminHistoricoPagamento {
 				return Function_getResponseError({ typ: 'logical', msg: 'content_uuid_sale_history was not found', inf: { Const_contentUuidSaleHistory }, loc: Function_getFuncionName(), err: true }, 466, 'Invalid content_uuid_sale_history')
 			}
 
-			if (typeof Const_studentUuidSellerSaleHistory === 'string') {
-				const Const_studentSellerArray = await Function_getD1(Parameter_env, 'student', 1, 1, ['student_uuid'], {
-					student_uuid: Const_studentUuidSellerSaleHistory
-				})
-				if (Function_isError(Const_studentSellerArray)) {
-					return Function_getResponseError(Const_studentSellerArray, 467, 'Error validating student_uuid_seller_sale_history')
-				}
-				if (Const_studentSellerArray.length <= 0) {
-					return Function_getResponseError({ typ: 'logical', msg: 'student_uuid_seller_sale_history was not found', inf: { Const_studentUuidSellerSaleHistory }, loc: Function_getFuncionName(), err: true }, 468, 'Invalid student_uuid_seller_sale_history')
-				}
-			}
+			/* O vendedor NAO e validado contra a tabela student de proposito. A coluna
+			   student_uuid_seller_sale_history e text sem foreign key, entao o admin pode apontar a venda
+			   para qualquer UUID (inclusive de aluno que nao existe mais, ou um identificador externo).
+			   Comprador e conteudo continuam validados acima porque deles depende o acesso do aluno. */
 			// /\ Valida referencias e unicidade no D1
 
 			// \/ Resolve seller/info e cria sale_history no D1

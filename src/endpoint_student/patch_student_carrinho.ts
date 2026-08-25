@@ -73,7 +73,9 @@ async function Function_getStudentCartContentArray(Parameter_env: Env, Parameter
 	}
 }
 
-async function Function_patchStudentCartAtomic(Parameter_env: Env, Parameter_studentUuid: Type_tableD1StudentGet['student_uuid'], Parameter_contentUuid: Type_tableD1ContentGet['content_uuid'], Parameter_action: Type_PatchStudentCarrinhoBody['action']): Type_errorOr<Promise<true>> {
+// Exportada porque o desbloqueio por credito (post_student_usar_credito) tambem precisa tirar o
+// conteudo do carrinho, e a remocao tem que continuar sendo a mesma operacao JSON atomica daqui.
+export async function Function_patchStudentCartAtomic(Parameter_env: Env, Parameter_studentUuid: Type_tableD1StudentGet['student_uuid'], Parameter_contentUuid: Type_tableD1ContentGet['content_uuid'], Parameter_action: 'add' | 'remove'): Type_errorOr<Promise<true>> {
 	try {
 		const Const_D1Database = Parameter_env?.D1_somenteAlunosAll2
 		if (!Const_D1Database) {

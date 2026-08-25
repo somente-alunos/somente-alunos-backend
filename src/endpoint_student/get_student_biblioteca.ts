@@ -9,6 +9,7 @@ type Type_objectStudentContentBibliotecaResponse = Type_objectStudentContentResp
 type Type_GetStudentBibliotecaResponse = {
 	contentArray: Array<Type_objectStudentContentBibliotecaResponse>;
 	buyer?: true; // ausente quando o aluno nunca comprou nenhum conteudo
+	credit?: number; // ausente quando o aluno nao tem credito, para quem tem zero nada muda no payload
 }
 
 function Function_mapContentGetToObjectStudentContentResponse(Parameter_contentGet: Type_tableD1ContentGet): Type_objectStudentContentResponse {
@@ -86,6 +87,14 @@ export class Class_GetStudentBiblioteca {
 				Const_responseBody.buyer = true
 			}
 			// /\ Sinaliza se o aluno ja comprou pelo menos 1 conteudo alguma vez
+
+			// \/ Devolve o saldo de creditos (chave ausente quando zero, que e o padrao de todo aluno)
+			/* Este e o canal do saldo porque a /biblioteca ja refaz este fetch no mount, no foco da
+			   janela e a cada 30s, entao o numero fica atualizado sem custo nenhum. */
+			if (Const_studentAuthenticated.credit_student > 0) {
+				Const_responseBody.credit = Const_studentAuthenticated.credit_student
+			}
+			// /\ Devolve o saldo de creditos
 
 			return new Response(JSON.stringify(Const_responseBody), {
 				status: 200,

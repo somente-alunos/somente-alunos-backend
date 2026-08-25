@@ -1,5 +1,7 @@
 
 import { Class_PostAdminStudent } from "./endpoint_admin/post_admin_student"
+import { Class_PatchAdminStudent } from "./endpoint_admin/patch_admin_student"
+import { Class_PostStudentUsarCredito } from "./endpoint_student/post_student_usar_credito"
 import { Class_PostStudentEntrar } from "./endpoint_student/post_student_entrar"
 import { Class_GetStudentCursoSpecific as Class_GetStudentOrAdminCursoEspecifico } from "./endpoint_student/get_student_or_admin_curso_especifico"
 import { Class_PatchStudentConfirmaFaculdadeECurso } from "./endpoint_student/patch_student_confirma_faculdade_e_curso"
@@ -106,6 +108,11 @@ async function Function_handleRequest(Parameter_request: Request, Parameter_env:
 		return await Class_PostAdminStudent.main(Parameter_request, Parameter_env, Parameter_context)
 	}
 
+	// PATCH /patch/admin/student
+	else if (Const_pathName === '/patch/admin/student' && Const_method === 'PATCH') {
+		return await Class_PatchAdminStudent.main(Parameter_request, Parameter_env, Parameter_context)
+	}
+
 	// POST /post/admin/entrar
 	else if (Const_pathName === '/post/admin/entrar' && Const_method === 'POST') {
 		return await Class_PostAdminEntrar.main(Parameter_request, Parameter_env, Parameter_context)
@@ -144,6 +151,11 @@ async function Function_handleRequest(Parameter_request: Request, Parameter_env:
 	// PATCH /patch/student/carrinho
 	else if (Const_pathName === '/patch/student/carrinho' && Const_method === 'PATCH') {
 		return await Class_PatchStudentCarrinho.main(Parameter_request, Parameter_env, Parameter_context)
+	}
+
+	// POST /post/student/usar-credito
+	else if (Const_pathName === '/post/student/usar-credito' && Const_method === 'POST') {
+		return await Class_PostStudentUsarCredito.main(Parameter_request, Parameter_env, Parameter_context)
 	}
 
 	// POST /post/admin/config-webhook-efi-bank

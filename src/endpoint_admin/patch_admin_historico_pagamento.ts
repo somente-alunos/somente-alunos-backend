@@ -147,18 +147,8 @@ export class Class_PatchAdminHistoricoPagamento {
 			// /\ Valida campos opcionais
 
 			// \/ Valida referencias opcionais no D1
-			if (typeof Const_studentUuidSellerSaleHistory === 'string') {
-				const Const_studentSellerArray = await Function_getD1(Parameter_env, 'student', 1, 1, ['student_uuid'], {
-					student_uuid: Const_studentUuidSellerSaleHistory
-				})
-				if (Function_isError(Const_studentSellerArray)) {
-					return Function_getResponseError(Const_studentSellerArray, 467, 'Error validating student_uuid_seller_sale_history')
-				}
-				if (Const_studentSellerArray.length <= 0) {
-					return Function_getResponseError({ typ: 'logical', msg: 'student_uuid_seller_sale_history was not found', inf: { Const_studentUuidSellerSaleHistory }, loc: Function_getFuncionName(), err: true }, 468, 'Invalid student_uuid_seller_sale_history')
-				}
-			}
-
+			/* Mesmo caso do POST: o vendedor pode ser qualquer UUID, sem checagem contra a tabela
+			   student. Comprador e conteudo seguem validados porque deles depende o acesso do aluno. */
 			if (typeof Const_studentUuidBuyerSaleHistory === 'string') {
 				const Const_studentBuyerArray = await Function_getD1(Parameter_env, 'student', 1, 1, ['student_uuid'], {
 					student_uuid: Const_studentUuidBuyerSaleHistory

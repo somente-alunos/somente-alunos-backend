@@ -16,6 +16,8 @@ type Type_tableD1StudentGet = {
 
 	cart_student: string | null; // JSON parse Type_objectStudentContentResponse
 
+	credit_student: number; // Créditos do aluno para desbloquear conteúdo pago (1 crédito = 1 conteúdo)
+
 	is_suggested_information_student: 0 | 1;
 }
 
@@ -141,6 +143,7 @@ type Type_tableD1StudentPost = {
 	class_student?: Type_tableD1StudentGet['class_student'];
 
 	cart_student?: Type_tableD1StudentGet['cart_student'];
+	credit_student?: Type_tableD1StudentGet['credit_student'];
 	is_suggested_information_student?: Type_tableD1StudentGet['is_suggested_information_student'];
 }
 
