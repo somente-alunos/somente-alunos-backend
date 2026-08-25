@@ -52,6 +52,7 @@ async function Function_getStudentCartContentArray(Parameter_env: Env, Parameter
 			WHERE
 				student.student_uuid = ?1
 				AND content.verified_content = 1
+				AND content.current_price_content > 0
 			ORDER BY
 				CAST(cart_item.key AS INTEGER) ASC
 		`).bind(Parameter_studentUuid).all<Type_tableD1ContentGet>()
@@ -88,6 +89,7 @@ async function Function_patchStudentCartAtomic(Parameter_env: Env, Parameter_stu
 				WHERE
 					content_uuid = ?1
 					AND verified_content = 1
+					AND current_price_content > 0
 				LIMIT 1
 			`).bind(Parameter_contentUuid).all<{ content_uuid: Type_tableD1ContentGet['content_uuid']; }>()
 			if (Const_contentResult.error || !Const_contentResult.success) {
@@ -95,7 +97,7 @@ async function Function_patchStudentCartAtomic(Parameter_env: Env, Parameter_stu
 			}
 
 			if (Const_contentResult.results.length <= 0) {
-				return { typ: 'logical', msg: 'Content to add into cart was not found', inf: { Parameter_contentUuid }, loc: Function_getFuncionName(), err: true }
+				return { typ: 'logical', msg: 'Content to add into cart was not found or is free (free content does not need to be purchased)', inf: { Parameter_contentUuid }, loc: Function_getFuncionName(), err: true }
 			}
 
 			const Const_patchAddResult = await Const_D1Database.prepare(`

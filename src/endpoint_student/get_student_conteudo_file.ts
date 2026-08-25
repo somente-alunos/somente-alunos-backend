@@ -21,7 +21,7 @@ export class Class_GetStudentConteudoFile {
 			// /\ Le query param obrigatorio
 
 			// \/ Busca conteudo pelo UUID informado
-			const Const_contentArray = await Function_getD1(Parameter_env, 'content', 1, 1, ['content_uuid', 'student_uuid_content', 'preview_file_uuid_content', 'full_file_uuid_content', 'verified_content', 'name_content'], {
+			const Const_contentArray = await Function_getD1(Parameter_env, 'content', 1, 1, ['content_uuid', 'student_uuid_content', 'preview_file_uuid_content', 'full_file_uuid_content', 'verified_content', 'name_content', 'current_price_content'], {
 				content_uuid: Const_contentUuid
 			})
 			if (Function_isError(Const_contentArray)) {
@@ -46,10 +46,11 @@ export class Class_GetStudentConteudoFile {
 
 			const Const_isAcquiredContent = Const_acquiredContentUuidArray.includes(Const_content.content_uuid)
 			const Const_isContentOwner = Const_content.student_uuid_content === Const_studentAuthenticated.student_uuid
-			const Const_useFullContent = Const_studentAuthenticated.isAllContentUnlocked || Const_isAcquiredContent || Const_isContentOwner
+			const Const_isFreeContent = Const_content.current_price_content <= 0
+			const Const_useFullContent = Const_studentAuthenticated.isAllContentUnlocked || Const_isAcquiredContent || Const_isContentOwner || Const_isFreeContent
 			const Const_fileUuid = Const_useFullContent ? Const_content.full_file_uuid_content : Const_content.preview_file_uuid_content
 			if (typeof Const_fileUuid !== 'string' || Const_fileUuid.length <= 1) {
-				return Function_getResponseError({ typ: 'logical', msg: 'Requested content file UUID is empty', inf: { Const_contentUuid, Const_useFullContent, Const_isAcquiredContent, Const_isContentOwner }, loc: Function_getFuncionName(), err: true }, 457, 'Content file not available')
+				return Function_getResponseError({ typ: 'logical', msg: 'Requested content file UUID is empty', inf: { Const_contentUuid, Const_useFullContent, Const_isAcquiredContent, Const_isContentOwner, Const_isFreeContent }, loc: Function_getFuncionName(), err: true }, 457, 'Content file not available')
 			}
 			// /\ Decide se aluno recebe arquivo completo ou preview
 

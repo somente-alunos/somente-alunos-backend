@@ -124,8 +124,8 @@ export class Class_PatchStudentConteudo {
 			if (Const_hasCurrentPriceContent && typeof Const_currentPriceContent !== 'number') {
 				return Function_getResponseError({ typ: 'logical', msg: 'current_price_content must be a valid number when provided', inf: { current_price_content: Const_body.current_price_content }, loc: Function_getFuncionName(), err: true }, 460, 'Invalid current_price_content')
 			}
-			if (typeof Const_currentPriceContent === 'number' && !(Const_currentPriceContent > 0)) {
-				return Function_getResponseError({ typ: 'logical', msg: 'current_price_content must be greater than zero', inf: { Const_currentPriceContent }, loc: Function_getFuncionName(), err: true }, 461, 'Invalid current_price_content')
+			if (typeof Const_currentPriceContent === 'number' && !(Const_currentPriceContent >= 0)) {
+				return Function_getResponseError({ typ: 'logical', msg: 'current_price_content must be zero or greater', inf: { Const_currentPriceContent }, loc: Function_getFuncionName(), err: true }, 461, 'Invalid current_price_content')
 			}
 
 			const Const_collegeUuidContent = Function_getTrimmedStringOrUndefined(Const_body.college_uuid_content)

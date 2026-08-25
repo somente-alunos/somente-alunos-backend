@@ -45,6 +45,7 @@ async function Function_getStudentCartContentArray(Parameter_env: Env, Parameter
 			WHERE
 				student.student_uuid = ?1
 				AND content.verified_content = 1
+				AND content.current_price_content > 0
 			ORDER BY
 				CAST(cart_item.key AS INTEGER) ASC
 		`).bind(Parameter_studentUuid).all<Type_tableD1ContentGet>()

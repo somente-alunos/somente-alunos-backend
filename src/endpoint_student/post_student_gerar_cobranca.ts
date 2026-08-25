@@ -40,6 +40,7 @@ export class Class_PostStudentGerarCobranca {
 
 			// \/ Carrega conteudos e calcula valor total
 			const Const_contentArraySelected: Array<Type_tableD1ContentGet> = []
+			const Const_contentUuidArrayPaid: Array<string> = []
 			let Let_totalAmount = 0
 			for (const Const_contentUuid of Const_contentUuidArrayBody) {
 				const Const_contentArray = await Function_getD1(Parameter_env, 'content', 1, 1, ['*'], {
@@ -54,20 +55,26 @@ export class Class_PostStudentGerarCobranca {
 					return Function_getResponseError({ typ: 'logical', msg: 'Content from informed UUID list was not found or not approved', inf: { Const_contentUuid }, loc: Function_getFuncionName(), err: true }, 459, 'Content not found')
 				}
 
+				// Conteudo gratis nao precisa ser comprado, entao fica de fora da cobranca
+				if (Const_content.current_price_content <= 0) {
+					continue
+				}
+
 				if (Const_content.student_uuid_content === Const_studentAuthenticated.student_uuid) {
 					return Function_getResponseError({ typ: 'logical', msg: 'Student cannot buy own content', inf: { Const_contentUuid, studentUuid: Const_studentAuthenticated.student_uuid }, loc: Function_getFuncionName(), err: true }, 460, 'Content cannot be purchased')
 				}
 
 				Const_contentArraySelected.push(Const_content)
+				Const_contentUuidArrayPaid.push(Const_content.content_uuid)
 				Let_totalAmount += Math.max(0, Const_content.current_price_content)
 			}
 			if (!(Let_totalAmount > 0)) {
-				return Function_getResponseError({ typ: 'logical', msg: 'Total payment amount must be greater than zero', inf: { Let_totalAmount, Const_contentUuidArrayBody }, loc: Function_getFuncionName(), err: true }, 461, 'Invalid total payment amount')
+				return Function_getResponseError({ typ: 'logical', msg: 'Total payment amount must be greater than zero (there is no paid content to charge)', inf: { Let_totalAmount, Const_contentUuidArrayBody, Const_contentUuidArrayPaid }, loc: Function_getFuncionName(), err: true }, 461, 'Invalid total payment amount')
 			}
 			// /\ Carrega conteudos e calcula valor total
 
 			// \/ Cria ordered para a cobranca
-			const Const_contentUuidArrayBodyString = JSON.stringify([...Const_contentUuidArrayBody].sort())
+			const Const_contentUuidArrayBodyString = JSON.stringify([...Const_contentUuidArrayPaid].sort())
 
 			// Vê se ja existe uma ordered com o mesmos parametros
 			let Let_orderedUuid = ''

@@ -106,8 +106,8 @@ export class Class_PostStudentConteudo {
 				return Function_getResponseError({ typ: 'logical', msg: 'name_content, current_price_content, college_uuid_content and course_uuid_content are required', inf: { Const_body }, loc: Function_getFuncionName(), err: true }, 453, 'Missing required body fields')
 			}
 
-			if (!(Const_currentPriceContent > 0)) {
-				return Function_getResponseError({ typ: 'logical', msg: 'current_price_content must be greater than zero', inf: { Const_currentPriceContent }, loc: Function_getFuncionName(), err: true }, 454, 'Invalid current_price_content')
+			if (!(Const_currentPriceContent >= 0)) {
+				return Function_getResponseError({ typ: 'logical', msg: 'current_price_content must be zero or greater', inf: { Const_currentPriceContent }, loc: Function_getFuncionName(), err: true }, 454, 'Invalid current_price_content')
 			}
 
 			let Let_previsionContentFormatted: string | undefined

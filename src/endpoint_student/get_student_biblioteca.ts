@@ -60,7 +60,7 @@ export class Class_GetStudentBiblioteca {
 			}
 			// /\ Busca conteudos da biblioteca por faculdade/curso/turma
 
-			// \/ Marca conteudos adquiridos pelo aluno
+			// \/ Marca conteudos adquiridos pelo aluno (conteudo gratis ja conta como adquirido)
 			const Const_acquiredContentUuidArray = await Function_getStudentAcquiredContentUuidArray(Parameter_env, Const_studentAuthenticated.student_uuid)
 			if (Function_isError(Const_acquiredContentUuidArray)) {
 				return Function_getResponseError(Const_acquiredContentUuidArray, 457, 'Error fetching acquired content')
@@ -72,7 +72,7 @@ export class Class_GetStudentBiblioteca {
 				const Const_contentMapped = Function_mapContentGetToObjectStudentContentResponse(Const_contentSingle)
 				Const_contentResponseArray.push({
 					...Const_contentMapped,
-					isAcquiredContent: Const_studentAuthenticated.isAllContentUnlocked || Const_setAcquiredContentUuid.has(Const_contentSingle.content_uuid)
+					isAcquiredContent: Const_studentAuthenticated.isAllContentUnlocked || Const_contentSingle.current_price_content <= 0 || Const_setAcquiredContentUuid.has(Const_contentSingle.content_uuid)
 				})
 			}
 			// /\ Marca conteudos adquiridos pelo aluno
