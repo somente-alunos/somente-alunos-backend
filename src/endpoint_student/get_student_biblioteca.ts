@@ -1,5 +1,5 @@
 
-import { Function_getContentByCollegeCourseClass, Function_getFuncionName, Function_getResponseError, Function_getStudentAcquiredContentUuidArray, Function_getStudentAuthenticated, Function_isError } from "../function_global"
+import { Function_getContentByCollegeCourseClass, Function_getContentNameWithNewSuffix, Function_getFuncionName, Function_getResponseError, Function_getStudentAcquiredContentUuidArray, Function_getStudentAuthenticated, Function_isError } from "../function_global"
 
 
 type Type_objectStudentContentBibliotecaResponse = Type_objectStudentContentResponse & {
@@ -54,7 +54,8 @@ export class Class_GetStudentBiblioteca {
 				Parameter_env,
 				Const_collegeUuidContent,
 				Const_courseUuidContent,
-				Const_studentAuthenticated.class_student
+				Const_studentAuthenticated.class_student,
+				Const_studentAuthenticated.isAllContentUnlocked
 			)
 			if (Function_isError(Const_contentArray)) {
 				return Function_getResponseError(Const_contentArray, 456, 'Error fetching content library')
@@ -73,6 +74,7 @@ export class Class_GetStudentBiblioteca {
 				const Const_contentMapped = Function_mapContentGetToObjectStudentContentResponse(Const_contentSingle)
 				Const_contentResponseArray.push({
 					...Const_contentMapped,
+					name_content: Function_getContentNameWithNewSuffix(Const_contentSingle.name_content, Const_contentSingle.class_content, Const_studentAuthenticated.class_student, Const_studentAuthenticated.isAllContentUnlocked),
 					isAcquiredContent: Const_studentAuthenticated.isAllContentUnlocked || Const_contentSingle.current_price_content <= 0 || Const_setAcquiredContentUuid.has(Const_contentSingle.content_uuid)
 				})
 			}

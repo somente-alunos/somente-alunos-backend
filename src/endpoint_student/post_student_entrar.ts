@@ -1,5 +1,5 @@
 
-import { Function_generateCookieStudentJwt, Function_generateJwt, Function_getContentByCollegeCourseClass, Function_getD1, Function_getFuncionName, Function_getResponseError, Function_getStudentAcquiredContentUuidArray, Function_getTrimmedStringOrUndefined, Function_isError, Function_verifyStudentCpfOrRaExternalApi } from "../function_global"
+import { Function_generateCookieStudentJwt, Function_generateJwt, Function_getContentByCollegeCourseClass, Function_getContentNameWithNewSuffix, Function_getD1, Function_getFuncionName, Function_getResponseError, Function_getStudentAcquiredContentUuidArray, Function_getTrimmedStringOrUndefined, Function_isError, Function_verifyStudentCpfOrRaExternalApi } from "../function_global"
 
 
 type Type_PostStudentEntrarBody = {
@@ -185,6 +185,7 @@ export class Class_PostStudentEntrar {
 			// \/ Valida aluno pelo RA/CPF + convite no D1
 			const Const_supportCodeType = Function_checkIfSupportCode(Parameter_env, Const_invitationCodeStudent)
 			const Const_isSupportCode = Const_supportCodeType !== 'none'
+			const Const_isAllContentUnlocked = Const_supportCodeType === 'support-special'
 			const Const_student = await Function_getStudentByRaOrCpfInvitation(Parameter_env, Const_raOrCpf, Const_invitationCodeStudent, Const_isSupportCode)
 			if (Function_isError(Const_student)) {
 				return Function_getResponseError({ typ: 'logical', msg: 'Invalid RA/CPF or invitation code', inf: { Const_raOrCpf, Const_invitationCodeStudent, source: 'd1_error', sourceError: Const_student }, loc: Function_getFuncionName(), err: true }, 455, 'Error validating student login')
@@ -207,7 +208,8 @@ export class Class_PostStudentEntrar {
 					Parameter_env,
 					Const_student.college_uuid_student,
 					Const_student.course_uuid_student,
-					Const_student.class_student
+					Const_student.class_student,
+					Const_isAllContentUnlocked
 				)
 				: Promise.resolve([])
 			const Const_acquiredContentPromise = Function_getStudentAcquiredContentUuidArray(Parameter_env, Const_student.student_uuid)
@@ -250,6 +252,7 @@ export class Class_PostStudentEntrar {
 				const Const_contentMapped = Function_mapContentGetToObjectStudentContentResponse(Const_contentSingle)
 				Const_contentResponseArray.push({
 					...Const_contentMapped,
+					name_content: Function_getContentNameWithNewSuffix(Const_contentSingle.name_content, Const_contentSingle.class_content, Const_student.class_student, Const_isAllContentUnlocked),
 					isAcquiredContent: Const_setAcquiredContentUuid.has(Const_contentSingle.content_uuid)
 				})
 			}
@@ -257,7 +260,6 @@ export class Class_PostStudentEntrar {
 			// /\ Marca conteudos adquiridos e le carrinho
 
 			// \/ Gera JWT de aluno e escreve cookie
-			const Const_isAllContentUnlocked = Const_supportCodeType === 'support-special'
 			const Const_expirationJwtSeconds = Math.floor(Date.now() / 1000) + (60 * 60 * 24 * 365 * 10)
 			const Const_stringJwt = await Function_generateJwt<Type_payloadJwtStudent>(Parameter_env.EnvSecret_keyPrivateJwtStudent, {
 				tar: {

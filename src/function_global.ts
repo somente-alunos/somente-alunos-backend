@@ -998,7 +998,8 @@ export async function Function_getContentByCollegeCourseClass(
 	Parameter_env: Env,
 	Parameter_collegeUuidContent: Type_tableD1ContentGet['college_uuid_content'],
 	Parameter_courseUuidContent: Type_tableD1ContentGet['course_uuid_content'],
-	Parameter_classContent: Type_tableD1ContentGet['class_content']
+	Parameter_classContent: Type_tableD1ContentGet['class_content'],
+	Parameter_isAllContentUnlocked: boolean = false
 ): Type_errorOr<Promise<Array<Type_tableD1ContentGet>>> {
 	try {
 		const Const_D1Database = Parameter_env?.D1_somenteAlunosAll2
@@ -1009,7 +1010,13 @@ export async function Function_getContentByCollegeCourseClass(
 		const Const_isValidClass = typeof Parameter_classContent === 'string' && Parameter_classContent.trim().length > 0
 		const Const_classContent = Const_isValidClass ? Parameter_classContent.trim() : null
 
-		const Const_d1Result = Const_isValidClass
+		/* Aluno de suporte: no lugar da igualdade de turma vale "a turma do aluno esta contida na
+		   turma do conteudo", entao TURMA_ABC tambem traz NEW_TURMA_ABC, NEW_TURMA_ABC_2 e afins.
+		   instr() e substring literal, logo o _ do nome da turma nao vira curinga como seria no LIKE.
+		   Sem turma valida a regra nao se aplica, senao "contem" casaria com todo conteudo. */
+		const Const_isClassContainsMode = Const_isValidClass && Parameter_isAllContentUnlocked === true
+
+		const Const_d1Result = Const_isClassContainsMode
 			? await Const_D1Database.prepare(`
 				SELECT
 					*
@@ -1024,28 +1031,47 @@ export async function Function_getContentByCollegeCourseClass(
 							AND (course_uuid_content = 'all' OR course_uuid_content = ?2)
 						)
 					)
-					AND (class_content IS NULL OR class_content = '' OR class_content = ?3)
+					AND (class_content IS NULL OR class_content = '' OR instr(class_content, ?3) > 0)
 				ORDER BY
 					content_update DESC
 			`).bind(Parameter_collegeUuidContent, Parameter_courseUuidContent, Const_classContent).all<Type_tableD1ContentGet>()
-			: await Const_D1Database.prepare(`
-				SELECT
-					*
-				FROM
-					content
-				WHERE
-					verified_content = 1
-					AND (
-						college_uuid_content = 'all'
-						OR (
-							college_uuid_content = ?1
-							AND (course_uuid_content = 'all' OR course_uuid_content = ?2)
+			: Const_isValidClass
+				? await Const_D1Database.prepare(`
+					SELECT
+						*
+					FROM
+						content
+					WHERE
+						verified_content = 1
+						AND (
+							college_uuid_content = 'all'
+							OR (
+								college_uuid_content = ?1
+								AND (course_uuid_content = 'all' OR course_uuid_content = ?2)
+							)
 						)
-					)
-					AND (class_content IS NULL OR class_content = '')
-				ORDER BY
-					content_update DESC
-			`).bind(Parameter_collegeUuidContent, Parameter_courseUuidContent).all<Type_tableD1ContentGet>()
+						AND (class_content IS NULL OR class_content = '' OR class_content = ?3)
+					ORDER BY
+						content_update DESC
+				`).bind(Parameter_collegeUuidContent, Parameter_courseUuidContent, Const_classContent).all<Type_tableD1ContentGet>()
+				: await Const_D1Database.prepare(`
+					SELECT
+						*
+					FROM
+						content
+					WHERE
+						verified_content = 1
+						AND (
+							college_uuid_content = 'all'
+							OR (
+								college_uuid_content = ?1
+								AND (course_uuid_content = 'all' OR course_uuid_content = ?2)
+							)
+						)
+						AND (class_content IS NULL OR class_content = '')
+					ORDER BY
+						content_update DESC
+				`).bind(Parameter_collegeUuidContent, Parameter_courseUuidContent).all<Type_tableD1ContentGet>()
 
 		if (Const_d1Result.error || !Const_d1Result.success) {
 			return { typ: 'logical', msg: 'Error executing D1 content query by college/course/class', inf: { Const_d1Result }, loc: Function_getFuncionName(), err: true }
@@ -1057,6 +1083,28 @@ export async function Function_getContentByCollegeCourseClass(
 	catch (Parameter_error) {
 		return { typ: 'catch', msg: 'Error getting content by college/course/class', inf: Parameter_error, loc: Function_getFuncionName(), err: true }
 	}
+}
+
+/* Marca com " (NEW)" so o conteudo que o aluno de suporte enxerga por causa da regra de "contem",
+   ou seja, turma preenchida e diferente da turma dele. Turma identica, conteudo sem turma e aluno
+   normal mantem o nome original. */
+export function Function_getContentNameWithNewSuffix(
+	Parameter_nameContent: Type_tableD1ContentGet['name_content'],
+	Parameter_classContent: Type_tableD1ContentGet['class_content'],
+	Parameter_classStudent: Type_tableD1StudentGet['class_student'],
+	Parameter_isAllContentUnlocked: boolean
+): Type_tableD1ContentGet['name_content'] {
+	if (Parameter_isAllContentUnlocked !== true) {
+		return Parameter_nameContent
+	}
+
+	const Const_classContent = typeof Parameter_classContent === 'string' ? Parameter_classContent.trim() : ''
+	const Const_classStudent = typeof Parameter_classStudent === 'string' ? Parameter_classStudent.trim() : ''
+	if (Const_classContent.length <= 0 || Const_classStudent.length <= 0 || Const_classContent === Const_classStudent) {
+		return Parameter_nameContent
+	}
+
+	return `${Parameter_nameContent} (NEW)`
 }
 
 // CONTINGENCIA: as chamadas da API Pix (mTLS) nao podem sair do Worker.
