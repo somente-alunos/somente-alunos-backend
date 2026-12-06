@@ -193,8 +193,42 @@ export class Class_GetStudentConteudoFile {
 				return new Response(Const_htmlInjected, { status: 200, headers: Const_htmlHeaders })
 			}
 
-			// Nem HTML nem PDF (planilha, Word...): sem pre-visualizacao, o visualizador mostra um aviso para usar o Baixar
+			// Nem HTML nem PDF (planilha, Word...): o visualizador mostra a previa (PDF/HTML), se houver; o Baixar continua
+			// entregando o arquivo completo. Sem previa mostravel, mostra um aviso para usar o Baixar.
 			if (!Const_r2ContentType.includes('application/pdf')) {
+				const Const_previewFileUuid = Const_content.preview_file_uuid_content
+				if (Const_useFullContent && typeof Const_previewFileUuid === 'string' && Const_previewFileUuid.length > 1 && Const_previewFileUuid !== Const_fileUuid) {
+					const Const_previewObjectBody = await Function_getContentFileFromR2(Parameter_env, Const_previewFileUuid)
+					if (!Function_isError(Const_previewObjectBody) && Const_previewObjectBody !== null) {
+						const Const_previewHeaders = new Headers()
+						try {
+							Const_previewObjectBody.writeHttpMetadata(Const_previewHeaders)
+						} catch {}
+						const Const_previewContentType = (Const_previewHeaders.get('content-type') || '').toLowerCase()
+
+						if (Const_previewContentType.includes('text/html') || Const_previewContentType.includes('application/xhtml+xml')) {
+							const Const_previewHtml = Function_injectViewerHeightReporterScript(await Const_previewObjectBody.text(), Const_frontendOrigin)
+							const Const_previewHtmlHeaders = new Headers()
+							Const_previewHtmlHeaders.set('content-type', Const_previewHeaders.get('content-type') || 'text/html; charset=utf-8')
+							Const_previewHtmlHeaders.set('cache-control', 'private, max-age=300')
+							if (Const_frontendOrigin) {
+								Const_previewHtmlHeaders.set('content-security-policy', `frame-ancestors ${Const_frontendOrigin}`)
+							}
+							Const_previewHtmlHeaders.set('x-content-file-mode', 'full')
+							return new Response(Const_previewHtml, { status: 200, headers: Const_previewHtmlHeaders })
+						}
+
+						if (Const_previewContentType.includes('application/pdf')) {
+							const Const_previewResponse = Function_getResponseByR2ObjectBody(Const_previewObjectBody)
+							if (Const_frontendOrigin) {
+								Const_previewResponse.headers.set('content-security-policy', `frame-ancestors ${Const_frontendOrigin}`)
+							}
+							Const_previewResponse.headers.set('x-content-file-mode', 'full')
+							return Const_previewResponse
+						}
+					}
+				}
+
 				const Const_htmlNotice = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Arial,sans-serif;text-align:center;padding:48px 16px;color:#334155"><p style="font-size:17px;margin:0 0 8px">Este conteúdo é um arquivo para baixar.</p><p style="font-size:14px;margin:0;color:#64748b">${Const_useFullContent ? 'Use o botão de baixar para abrir no seu aparelho.' : 'Depois da compra, use o botão de baixar para abrir no seu aparelho.'}</p></body></html>`
 				const Const_noticeHeaders = new Headers()
 				Const_noticeHeaders.set('content-type', 'text/html; charset=utf-8')
