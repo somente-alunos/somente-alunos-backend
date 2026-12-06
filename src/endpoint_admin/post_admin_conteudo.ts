@@ -1,4 +1,4 @@
-import { Function_deleteContentFileFromR2, Function_deleteD1, Function_getAdminAuthenticated, Function_getD1, Function_getFuncionName, Function_getResponseError, Function_getTrimmedStringOrUndefined, Function_getValidatedStudentContentFile, Function_isError, Function_postContentFileToR2, Function_postD1 } from "../function_global"
+import { Function_deleteContentFileFromR2, Function_deleteD1, Function_getAdminAuthenticated, Function_getD1, Function_getFuncionName, Function_getResponseError, Function_getTrimmedStringOrUndefined, Function_getValidatedStudentContentFile, Function_isError, Type_validatedContentFile, Function_postContentFileToR2, Function_postD1 } from "../function_global"
 
 
 type Type_PostAdminConteudoBody = {
@@ -214,10 +214,10 @@ export class Class_PostAdminConteudo {
 			// /\ Valida campos obrigatorios e opcionais
 
 			// \/ Valida arquivos opcionais
-			let Let_previewFileValidated: { file: File; contentType: 'application/pdf' | 'text/html'; fileExtension: 'pdf' | 'html'; } | undefined
-			let Let_fullFileValidated: { file: File; contentType: 'application/pdf' | 'text/html'; fileExtension: 'pdf' | 'html'; } | undefined
+			let Let_previewFileValidated: Type_validatedContentFile | undefined
+			let Let_fullFileValidated: Type_validatedContentFile | undefined
 			if (Const_body.preview_file_content instanceof File) {
-				const Const_previewFileValidated = Function_getValidatedStudentContentFile(Const_body.preview_file_content)
+				const Const_previewFileValidated = Function_getValidatedStudentContentFile(Const_body.preview_file_content, true)
 				if (Function_isError(Const_previewFileValidated)) {
 					return Function_getResponseError(Const_previewFileValidated, 463, 'Invalid preview file upload')
 				}
@@ -225,7 +225,7 @@ export class Class_PostAdminConteudo {
 				Let_previewFileValidated = Const_previewFileValidated
 			}
 			if (Const_body.full_file_content instanceof File) {
-				const Const_fullFileValidated = Function_getValidatedStudentContentFile(Const_body.full_file_content)
+				const Const_fullFileValidated = Function_getValidatedStudentContentFile(Const_body.full_file_content, true)
 				if (Function_isError(Const_fullFileValidated)) {
 					return Function_getResponseError(Const_fullFileValidated, 464, 'Invalid full file upload')
 				}

@@ -152,9 +152,24 @@ export function Function_getContentFileR2ObjectKey(Parameter_fileUuid: string): 
 	}
 }
 
-export function Function_getValidatedStudentContentFile(Parameter_fileUnknown: unknown): Type_errorOr<{ file: File; contentType: 'application/pdf' | 'text/html'; fileExtension: 'pdf' | 'html'; }> {
+// Arquivos que so o admin pode postar (aluno continua so PDF/HTML). Sao servidos so para download, sem pre-visualizacao.
+export const Const_adminDownloadOnlyContentTypeByExtension: Record<string, string> = {
+	xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+	xls: 'application/vnd.ms-excel',
+	csv: 'text/csv',
+	docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+	doc: 'application/msword',
+	pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+	ppt: 'application/vnd.ms-powerpoint',
+	zip: 'application/zip',
+	txt: 'text/plain'
+}
+
+export type Type_validatedContentFile = { file: File; contentType: string; fileExtension: string; }
+
+export function Function_getValidatedStudentContentFile(Parameter_fileUnknown: unknown, Parameter_allowAdminDownloadOnlyFile = false): Type_errorOr<Type_validatedContentFile> {
 	try {
-		const Const_maxBytes = 5 * 1024 * 1024
+		const Const_maxBytes = (Parameter_allowAdminDownloadOnlyFile ? 25 : 5) * 1024 * 1024
 		if (!(Parameter_fileUnknown instanceof File)) {
 			return { typ: 'logical', msg: 'Invalid file payload type, expected File', inf: { Parameter_fileUnknownType: typeof Parameter_fileUnknown }, loc: Function_getFuncionName(), err: true }
 		}
@@ -174,12 +189,16 @@ export function Function_getValidatedStudentContentFile(Parameter_fileUnknown: u
 
 		const Const_isPdf = Const_fileMimeType === 'application/pdf' || Const_fileExtension === 'pdf'
 		const Const_isHtml = Const_fileMimeType === 'text/html' || Const_fileMimeType.startsWith('text/html;') || Const_fileExtension === 'html' || Const_fileExtension === 'htm'
+		const Const_downloadOnlyContentType = Const_adminDownloadOnlyContentTypeByExtension[Const_fileExtension]
+		if (!Const_isPdf && !Const_isHtml && Parameter_allowAdminDownloadOnlyFile && Const_downloadOnlyContentType) {
+			return { file: Parameter_fileUnknown, contentType: Const_downloadOnlyContentType, fileExtension: Const_fileExtension }
+		}
 		if (!Const_isPdf && !Const_isHtml) {
-			return { typ: 'logical', msg: 'File type must be PDF or HTML', inf: { fileName: Parameter_fileUnknown.name, mimeType: Parameter_fileUnknown.type }, loc: Function_getFuncionName(), err: true }
+			return { typ: 'logical', msg: Parameter_allowAdminDownloadOnlyFile ? 'File type must be PDF, HTML, ' + Object.keys(Const_adminDownloadOnlyContentTypeByExtension).join(', ').toUpperCase() : 'File type must be PDF or HTML', inf: { fileName: Parameter_fileUnknown.name, mimeType: Parameter_fileUnknown.type }, loc: Function_getFuncionName(), err: true }
 		}
 
-		const Const_contentType: 'application/pdf' | 'text/html' = Const_isPdf ? 'application/pdf' : 'text/html'
-		const Const_extension: 'pdf' | 'html' = Const_isPdf ? 'pdf' : 'html'
+		const Const_contentType = Const_isPdf ? 'application/pdf' : 'text/html'
+		const Const_extension = Const_isPdf ? 'pdf' : 'html'
 		return {
 			file: Parameter_fileUnknown,
 			contentType: Const_contentType,
@@ -196,7 +215,7 @@ export async function Function_postContentFileToR2(
 	Parameter_env: Env,
 	Parameter_fileUuid: string,
 	Parameter_file: File,
-	Parameter_contentType: 'application/pdf' | 'text/html',
+	Parameter_contentType: string,
 	Parameter_customMetadata?: Record<string, string>
 ): Type_errorOr<Promise<{ objectKey: string; }>> {
 	try {
@@ -226,7 +245,8 @@ export async function Function_postContentFileToR2(
 		const Const_r2Result = await Const_r2Bucket.put(Const_objectKey, Parameter_file, {
 			httpMetadata: {
 				contentType: Parameter_contentType,
-				contentDisposition: `inline; filename="${Const_safeFileName}"`
+				// PDF/HTML abrem no visualizador; o resto (planilha, Word...) e so download.
+				contentDisposition: `${Parameter_contentType === 'application/pdf' || Parameter_contentType === 'text/html' ? 'inline' : 'attachment'}; filename="${Const_safeFileName}"`
 			},
 			customMetadata: Const_customMetadata
 		})

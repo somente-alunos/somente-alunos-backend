@@ -45,7 +45,7 @@ export class Class_PostAdminConteudoFile {
 				return Function_getResponseError({ typ: 'logical', msg: 'content_uuid, file_role (preview/full) and file are required', inf: { Const_body }, loc: Function_getFuncionName(), err: true }, 453, 'Missing required form-data fields')
 			}
 
-			const Const_fileValidated = Function_getValidatedStudentContentFile(Const_body.file)
+			const Const_fileValidated = Function_getValidatedStudentContentFile(Const_body.file, true)
 			if (Function_isError(Const_fileValidated)) {
 				return Function_getResponseError(Const_fileValidated, 454, 'Invalid file upload')
 			}

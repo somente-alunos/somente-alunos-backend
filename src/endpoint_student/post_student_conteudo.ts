@@ -1,4 +1,4 @@
-import { Function_deleteContentFileFromR2, Function_getD1, Function_getFuncionName, Function_getResponseError, Function_getStudentAuthenticated, Function_getTrimmedStringOrUndefined, Function_getValidatedStudentContentFile, Function_isError, Function_postContentFileToR2, Function_postD1 } from "../function_global"
+import { Function_deleteContentFileFromR2, Function_getD1, Function_getFuncionName, Function_getResponseError, Function_getStudentAuthenticated, Function_getTrimmedStringOrUndefined, Function_getValidatedStudentContentFile, Function_isError, Type_validatedContentFile, Function_postContentFileToR2, Function_postD1 } from "../function_global"
 
 
 type Type_PostStudentConteudoBody = {
@@ -144,8 +144,8 @@ export class Class_PostStudentConteudo {
 			// /\ Valida college_uuid_content e course_uuid_content no D1
 
 			// \/ Valida arquivos opcionais de preview e completo
-			let Let_previewFileValidated: { file: File; contentType: 'application/pdf' | 'text/html'; fileExtension: 'pdf' | 'html'; } | undefined
-			let Let_fullFileValidated: { file: File; contentType: 'application/pdf' | 'text/html'; fileExtension: 'pdf' | 'html'; } | undefined
+			let Let_previewFileValidated: Type_validatedContentFile | undefined
+			let Let_fullFileValidated: Type_validatedContentFile | undefined
 			if (Const_body.preview_file_content instanceof File) {
 				const Const_previewFileValidated = Function_getValidatedStudentContentFile(Const_body.preview_file_content)
 				if (Function_isError(Const_previewFileValidated)) {
